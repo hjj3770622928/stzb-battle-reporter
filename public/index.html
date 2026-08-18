@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>率土之滨 · 战报记录与分析工具</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="logo">
+      <span class="logo-icon">⚔</span>
+      <div>
+        <h1>率土战报助手</h1>
+        <small>战报记录 · 队伍分析 · 克制推荐</small>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <button class="nav-btn active" data-view="capture">📷 战报录入</button>
+      <button class="nav-btn" data-view="teams">🛡 队伍库</button>
+      <button class="nav-btn" data-view="analyze">🎯 克制分析</button>
+      <button class="nav-btn" data-view="members">👥 盟与成员</button>
+      <button class="nav-btn" data-view="settings">⚙ 克制数据</button>
+    </nav>
+  </header>
+
+  <main class="content">
+    <!-- 战报录入视图 -->
+    <section id="view-capture" class="view active">
+      <div class="card capture-card">
+        <h2>📷 上传战报截图</h2>
+        <p class="hint">拖入或点击选择战报截图，工具将自动识别左右两侧的队伍（我方 / 敌方）。识别后请核对修正。</p>
+        <div id="drop-zone" class="drop-zone">
+          <input type="file" id="file-input" accept="image/*" hidden>
+          <div class="drop-zone-inner">
+            <span class="drop-icon">📁</span>
+            <p>点击选择或拖拽图片到这里</p>
+            <small>支持 jpg / png / webp</small>
+          </div>
+        </div>
+        <div id="image-preview" class="image-preview" hidden>
+          <img id="preview-img" alt="战报截图">
+          <div class="preview-actions">
+            <button class="btn btn-primary" id="btn-recognize">🔍 开始识别</button>
+            <button class="btn btn-plain" id="btn-open-console">📊 识别后台</button>
+            <button class="btn btn-plain" id="btn-remove-image">移除图片</button>
+          </div>
+        </div>
+        <div id="ocr-status" class="ocr-status" hidden></div>
+      </div>
+
+      <div id="recognition-result" class="recognition-result" hidden>
+        <div class="battle-header">
+          <h3>📋 识别结果（请核对并修正）</h3>
+          <div class="battle-meta">
+            <div class="meta-field">
+              <label>我方归属</label>
+              <select id="my-owner-select"><option value="">— 选择我方成员 —</option></select>
+            </div>
+            <div class="meta-field">
+              <label>敌方归属（盟/人）</label>
+              <select id="enemy-owner-select"><option value="">— 选择敌方成员 —</option></select>
+            </div>
+            <div class="meta-field">
+              <label>战斗日期</label>
+              <input type="date" id="battle-date">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-save" id="btn-save-battle">💾 保存到队伍库</button>
+        </div>
+        <div class="battle-sides">
+          <div class="side-panel side-mine">
+            <h4><span class="side-badge badge-mine">我方</span> 队伍</h4>
+            <div id="my-generals"></div>
+          </div>
+          <div class="vs-divider"><span>VS</span></div>
+          <div class="side-panel side-enemy">
+            <h4><span class="side-badge badge-enemy">敌方</span> 队伍</h4>
+            <div id="enemy-generals"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 队伍库视图 -->
+    <section id="view-teams" class="view">
+      <div class="card">
+        <div class="section-head">
+          <h2>🛡 队伍库 <span id="team-count" class="count-badge"></span></h2>
+          <div class="filter-bar">
+            <input type="text" id="team-search" class="input" placeholder="搜索队伍/武将/成员...">
+            <select id="team-filter-side" class="input">
+              <option value="">全部归属</option>
+              <option value="mine">我方</option>
+              <option value="enemy">敌方</option>
+            </select>
+            <button class="btn btn-danger" id="btn-clear-teams">清空全部</button>
+          </div>
+        </div>
+        <div id="team-list" class="team-list"></div>
+      </div>
+    </section>
+
+    <!-- 克制分析视图 -->
+    <section id="view-analyze" class="view">
+      <div class="card">
+        <h2>🎯 队伍克制分析</h2>
+        <p class="hint">选择我方队伍与目标敌方队伍，工具根据兵种克制 + 队伍类型克制关系给出上/不上建议。</p>
+        <div class="analyze-pickers">
+          <div class="picker-box">
+            <label>我方队伍</label>
+            <select id="analyze-my-team" class="input"><option value="">请选择...</option></select>
+            <div id="analyze-my-team-preview" class="team-preview"></div>
+          </div>
+          <div class="analyze-arrow">⬅ ➜ ➡</div>
+          <div class="picker-box">
+            <label>敌方队伍</label>
+            <select id="analyze-enemy-team" class="input"><option value="">请选择...</option></select>
+            <div id="analyze-enemy-team-preview" class="team-preview"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btn-analyze">⚡ 开始分析</button>
+        <div id="analyze-result" class="analyze-result" hidden></div>
+      </div>
+    </section>
+
+    <!-- 盟与成员视图 -->
+    <section id="view-members" class="view">
+      <div class="card">
+        <div class="section-head">
+          <h2>👥 盟与成员管理</h2>
+          <div class="filter-bar">
+            <input type="text" id="member-search" class="input" placeholder="模糊搜索人名...">
+            <button class="btn btn-primary" id="btn-add-member">➕ 添加成员</button>
+          </div>
+        </div>
+        <div id="member-list" class="member-list"></div>
+      </div>
+    </section>
+
+    <!-- 克制数据视图 -->
+    <section id="view-settings" class="view">
+      <div class="card">
+        <h2>🧠 OCR 识别设置</h2>
+        <p class="hint">通义千问直接理解整张战报图片（准确率最高）；DeepSeek 不支持读图，采用「本地 OCR 提取文字 + DeepSeek 整理」方式；未配置 Key 或断网时自动降级<b>本地深度学习 OCR</b>，再降级 Tesseract。</p>
+        <div class="ocr-settings-grid">
+          <div class="meta-field">
+            <label id="ocr-api-key-label">通义千问 API Key</label>
+            <input type="password" id="ocr-api-key" class="input" placeholder="sk-...（阿里云百炼平台获取）" autocomplete="off">
+          </div>
+          <div class="meta-field">
+            <label>云端服务商</label>
+            <select id="ocr-provider" class="input">
+              <option value="qwen">通义千问（阿里云）</option>
+              <option value="deepseek">DeepSeek</option>
+            </select>
+          </div>
+          <div class="meta-field">
+            <label>识别模式</label>
+            <select id="ocr-mode" class="input">
+              <option value="cloud">云端优先（推荐）</option>
+              <option value="local-first">本地优先</option>
+              <option value="cloud-only">仅云端</option>
+              <option value="local-only">仅本地</option>
+            </select>
+          </div>
+          <div class="meta-field">
+            <label>云端模型</label>
+            <select id="ocr-model" class="input">
+              <option value="qwen-vl-plus">qwen-vl-plus（低价，推荐）</option>
+              <option value="qwen-vl-max">qwen-vl-max（更强，略贵）</option>
+            </select>
+          </div>
+        </div>
+        <div class="ocr-settings-actions">
+          <p class="hint" id="ocr-settings-tip"></p>
+          <button class="btn btn-primary" id="btn-save-ocr-settings">💾 保存设置</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚙ 克制关系数据</h2>
+        <p class="hint">维护兵种克制与主流队伍类型克制关系。内置默认数据，可按自己理解增删改。</p>
+
+        <h3 class="sub-head">兵种克制（石头剪刀布）</h3>
+        <div id="unit-counter-table" class="unit-counter-table"></div>
+
+        <h3 class="sub-head">队伍类型克制关系</h3>
+        <div class="counter-manage-bar">
+          <div class="meta-field">
+            <label>队伍类型名称</label>
+            <input type="text" id="teamtype-name" class="input" placeholder="如：蜀步 / 法刀 / 菜刀">
+          </div>
+          <button class="btn btn-primary" id="btn-add-teamtype">➕ 添加类型</button>
+        </div>
+        <div id="teamtype-list" class="teamtype-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 模板：武将编辑行 -->
+  <template id="general-row-template">
+    <div class="general-row" draggable="true">
+      <div class="general-position">
+        <span class="pos-tag">前锋</span>
+        <span class="drag-handle" title="按住拖拽调整位置">≡</span>
+      </div>
+      <select class="input general-camp">
+        <option value="">阵营</option>
+        <option value="魏">魏</option>
+        <option value="蜀">蜀</option>
+        <option value="吴">吴</option>
+        <option value="群">群</option>
+        <option value="汉">汉</option>
+        <option value="晋">晋</option>
+      </select>
+      <input class="input general-name" list="general-list" placeholder="武将名">
+      <select class="input general-unit">
+        <option value="步兵">步兵</option>
+        <option value="弓兵">弓兵</option>
+        <option value="骑兵">骑兵</option>
+        <option value="枪兵">枪兵</option>
+        <option value="弩兵">弩兵</option>
+        <option value="重骑兵">重骑兵</option>
+        <option value="其他">其他</option>
+      </select>
+      <input type="number" class="input general-level" placeholder="等级" min="1" max="50">
+      <button class="btn btn-icon btn-clear-row" title="清空">✕</button>
+      <div class="general-skills">
+        <span class="skills-label">战法</span>
+        <input class="input general-skill-1" placeholder="战法 1">
+        <input class="input general-skill-2" placeholder="战法 2">
+        <input class="input general-skill-3" placeholder="战法 3">
+      </div>
+    </div>
+  </template>
+
+  <!-- 成员编辑模板 -->
+  <template id="member-editor-template">
+    <div class="modal-mask">
+      <div class="modal">
+        <h3 id="member-editor-title">添加成员</h3>
+        <div class="modal-body">
+          <div class="meta-field">
+            <label>姓名 / ID</label>
+            <input type="text" id="member-name-input" class="input" placeholder="游戏内名称">
+          </div>
+          <div class="meta-field">
+            <label>所属盟</label>
+            <select id="member-alliance-input" class="input">
+              <option value="">— 选择盟（可留空）—</option>
+            </select>
+          </div>
+          <div class="meta-field">
+            <label>新建盟名称（如需要）</label>
+            <input type="text" id="member-new-alliance" class="input" placeholder="输入新盟名，留空则用上方所选">
+          </div>
+          <div class="meta-field">
+            <label>备注</label>
+            <input type="text" id="member-note-input" class="input" placeholder="可选">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-plain" data-close>取消</button>
+          <button class="btn btn-primary" id="member-save-btn">保存</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- 武将名联想列表（须在 template 之外，才能被 document 访问） -->
+  <datalist id="general-list"></datalist>
+
+  <!-- Tesseract.js OCR 引擎（UMD 版，定义全局 Tesseract 对象，仅作最后兜底） -->
+  <script src="/tesseract/tesseract.min.js"></script>
+
+  <script src="js/generals.js"></script>
+  <script src="js/counter.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ocr.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

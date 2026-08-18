@@ -1,0 +1,33 @@
+# ===== 依赖 =====
+node_modules/
+
+# ===== 运行时数据（用户本地数据，不提交）=====
+data/
+server.log
+
+# ===== OCR 模型（ONNX 体积大，GitHub 限制 100MB，提供下载脚本 tools/download-ocr-models.js）=====
+models/*.onnx
+
+# ===== 系统与编辑器 =====
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+*.traineddata
+
+# ===== 本地开发环境 =====
+.codebuddy/
+.npmrc
+.npm-cache/
+.npm-logs/
+.playwright-cli/
+.dsh/
+
+# ===== 临时文件 =====
+tools/_*.js
+tools/_*.txt
+tools/_*.mjs
+_*.js
+_*.txt
+_*.mjs

@@ -1,0 +1,24 @@
+{
+  "name": "stzb-battle-tool",
+  "version": "2.0.0",
+  "description": "率土之滨战报记录与队伍克制分析工具：截图 OCR 识别队伍、队伍库管理、兵种与队伍类型克制推荐",
+  "main": "src/server.js",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "warmup": "node tools/warmup-ocr.js",
+    "download-models": "node tools/download-ocr-models.js",
+    "setup-shortcuts": "node tools/setup-shortcuts.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "express": "^4.19.2",
+    "onnxruntime-node": "^1.27.0",
+    "ppu-paddle-ocr": "^6.4.0",
+    "tesseract.js": "^5.1.1"
+  }
+}
